@@ -9,9 +9,9 @@
     "start": "next start"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.1.0",
     "@react-three/drei": "latest",
     "@react-three/fiber": "latest",
-    "@vercel/postgres": "^0.10.0",
     "autoprefixer": "latest",
     "clsx": "latest",
     "next": "latest",

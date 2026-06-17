@@ -1,15 +1,28 @@
+import { neon } from "@neondatabase/serverless"
 import type { BlossomSubmission } from "@/lib/blossom-questions"
 
+export function getDatabaseUrl() {
+  return process.env.DATABASE_URL ?? process.env.POSTGRES_URL
+}
+
 export function hasPostgres() {
-  return Boolean(process.env.POSTGRES_URL)
+  return Boolean(getDatabaseUrl())
 }
 
 let tableReady = false
 
+function getSql() {
+  const url = getDatabaseUrl()
+  if (!url) {
+    throw new Error("DATABASE_URL or POSTGRES_URL is not set")
+  }
+  return neon(url)
+}
+
 export async function ensureSubmissionsTable() {
   if (!hasPostgres() || tableReady) return
 
-  const { sql } = await import("@vercel/postgres")
+  const sql = getSql()
   await sql`
     CREATE TABLE IF NOT EXISTS blossom_submissions (
       id TEXT PRIMARY KEY,
@@ -30,15 +43,15 @@ type SubmissionRow = {
 
 export async function getSubmissionsFromDb(): Promise<BlossomSubmission[]> {
   await ensureSubmissionsTable()
-  const { sql } = await import("@vercel/postgres")
+  const sql = getSql()
 
-  const { rows } = await sql<SubmissionRow>`
+  const rows = await sql`
     SELECT id, name, answers, submitted_at
     FROM blossom_submissions
     ORDER BY submitted_at DESC
   `
 
-  return rows.map((row) => ({
+  return (rows as SubmissionRow[]).map((row) => ({
     id: row.id,
     name: row.name,
     answers: row.answers,
@@ -50,7 +63,7 @@ export async function saveSubmissionToDb(
   submission: Omit<BlossomSubmission, "id" | "submittedAt">,
 ): Promise<BlossomSubmission> {
   await ensureSubmissionsTable()
-  const { sql } = await import("@vercel/postgres")
+  const sql = getSql()
 
   const entry: BlossomSubmission = {
     id: crypto.randomUUID(),

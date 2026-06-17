@@ -19,9 +19,6 @@ yarn-error.log*
 # env files
 .env*
 
-# saved quiz answers (local)
-/data/
-
 # vercel
 .vercel
 
